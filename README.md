@@ -1,119 +1,394 @@
-
 # Resume RAG Profile Matching Application
 
-An intelligent, AI-powered Resume Profiling and Matching application built using **Spring Boot**, **Spring AI**, and **Ollama**. The system parses PDF resumes, stores their text profiles in a relational MySQL database, chunks and embeds the text using vector models, and uses Retrieval-Augmented Generation (RAG) to allow semantic queries over your local talent pool.
+An AI-powered **Resume Profiling & Semantic Candidate Matching System** built using Spring Boot, Spring AI, Ollama, and ChromaDB.
+
+This application enables intelligent resume ingestion, semantic search, and Retrieval-Augmented Generation (RAG) over locally stored candidate profiles. Instead of relying on traditional keyword matching, the system understands contextual meaning using embeddings and local LLMs.
 
 ---
 
-## 🏗️ Architecture Blueprint
+# ✨ Features
 
-The application implements a classic modern RAG architecture entirely on your local machine:
-1. **Ingestion**: Scans a directory for PDFs, extracts structured layout text using Apache PDFBox, and maps it to a database entity.
-2. **Vectorization**: Uses Spring AI's `TokenTextSplitter` to safely fragment text, passes fragments to Ollama for embedding generation, and updates **ChromaDB**.
-3. **Retrieval**: Leverages Spring AI's `QuestionAnswerAdvisor` to intercept user search prompts, inject context from ChromaDB, and generate contextual analytical answers via local LLMs.
-
----
-
-## 🛠️ Prerequisites & Tech Stack
-
-Before running the application, make sure your macOS environment is equipped with:
-* **Java**: Version 17 or higher
-* **Database**: MySQL Server (v8.0 or v9.x)
-* **Vector DB**: ChromaDB (via Python 3.9+)
-* **LLM Engine**: Ollama (Running locally)
+- 📄 Automatic PDF resume ingestion
+- 🧠 Semantic candidate search using vector embeddings
+- 🔍 Retrieval-Augmented Generation (RAG) powered querying
+- 🗂️ Local vector storage with ChromaDB
+- ⚡ Fully local AI stack using Ollama
+- 🧩 Modular Spring Boot architecture
+- 🐳 Easy local development setup
+- 🔐 No external API dependency required
 
 ---
 
-## 🚀 Step-by-Step Setup
+# 🏗️ System Architecture
 
-### 1. Initialize Local AI and Vector Models
-Ensure your local Ollama engine is running, and pull the required open-source AI models:
+The application follows a modern end-to-end RAG pipeline:
 
-# Pull the LLM for reasoning
+```text
+                +-------------------+
+                |   PDF Resumes     |
+                +---------+---------+
+                          |
+                          v
+                +-------------------+
+                | PDF Text Extraction|
+                |   (Apache PDFBox) |
+                +---------+---------+
+                          |
+                          v
+                +-------------------+
+                |  MySQL Database   |
+                | Resume Metadata   |
+                +---------+---------+
+                          |
+                          v
+                +-------------------+
+                | Text Chunking     |
+                | TokenTextSplitter |
+                +---------+---------+
+                          |
+                          v
+                +-------------------+
+                | Embedding Model   |
+                | nomic-embed-text  |
+                +---------+---------+
+                          |
+                          v
+                +-------------------+
+                |     ChromaDB      |
+                |  Vector Storage   |
+                +---------+---------+
+                          |
+                          v
+                +-------------------+
+                |   RAG Retrieval   |
+                | QuestionAnswerAdv |
+                +---------+---------+
+                          |
+                          v
+                +-------------------+
+                |   Local LLM       |
+                |      Gemma        |
+                +-------------------+
+```
+
+---
+
+# ⚙️ Tech Stack
+
+| Category | Technology |
+|---|---|
+| Backend | Java 17, Spring Boot |
+| AI Framework | Spring AI |
+| LLM Runtime | Ollama |
+| Embedding Model | nomic-embed-text |
+| Chat Model | gemma |
+| Vector Database | ChromaDB |
+| Relational Database | MySQL |
+| PDF Parsing | Apache PDFBox |
+| Build Tool | Maven |
+| Language | Java |
+
+---
+
+# 📋 Prerequisites
+
+Before running the application, ensure the following are installed:
+
+- Java 17+
+- Maven 3.9+
+- MySQL 8+
+- Python 3.9+
+- Ollama
+- ChromaDB
+
+---
+
+# 🚀 Local Setup Guide
+
+## 1. Clone the Repository
+
+```bash
+git clone <your-repository-url>
+cd <repository-name>
+```
+
+---
+
+## 2. Pull Required AI Models
+
+Start Ollama and download the required models:
+
+```bash
+# Chat / reasoning model
 ollama pull gemma
 
-# Pull the high-performance embedding model
+# Embedding model
 ollama pull nomic-embed-text
+```
 
-# Install ChromaDB
+Verify Ollama is running locally:
+
+```bash
+ollama serve
+```
+
+---
+
+## 3. Install ChromaDB
+
+```bash
 python3 -m pip install chromadb
+```
 
-# Permanently add the script binaries folder to your terminal shell path
+(Optional) Add Python binaries to PATH:
+
+```bash
 export PATH="$PATH:$HOME/Library/Python/3.9/bin"
+```
 
-SQL
-Initialize MySQL Schema
-Log into your MySQL instance using your root user account and prepare the target execution schema:
+Start ChromaDB:
 
+```bash
+chroma run --host localhost --port 8000
+```
+
+---
+
+## 4. Configure MySQL
+
+Create the database schema:
+
+```sql
 CREATE DATABASE IF NOT EXISTS resumerag;
-⚙️ Application Properties Configuration
-Ensure your src/main/resources/application.properties matches your local setup requirements:
+```
 
-Properties
+---
+
+# 🔧 Application Configuration
+
+Update your `src/main/resources/application.properties`:
+
+```properties
+# -----------------------------------
 # Server Configuration
+# -----------------------------------
 server.port=8080
 
-# Database Configuration (MySQL 9.x / Hibernate 7)
+# -----------------------------------
+# MySQL Configuration
+# -----------------------------------
 spring.datasource.url=jdbc:mysql://localhost:3306/resumerag
 spring.datasource.username=root
 spring.datasource.password=
+
 spring.jpa.hibernate.ddl-auto=update
 spring.jpa.show-sql=true
 spring.jpa.open-in-view=false
 
-# Ollama AI Configuration
+# -----------------------------------
+# Ollama Configuration
+# -----------------------------------
 spring.ai.ollama.base-url=http://localhost:11434
 spring.ai.ollama.chat.model=gemma
 spring.ai.ollama.embedding.model=nomic-embed-text
 
-# Chroma Vector Store Configuration
+# -----------------------------------
+# ChromaDB Configuration
+# -----------------------------------
 spring.ai.vectorstore.chroma.client.host=http://localhost
 spring.ai.vectorstore.chroma.client.port=8000
 
-# File Storage Properties
+# -----------------------------------
+# Resume Storage Directory
+# -----------------------------------
 app.resume.directory=./resumes
-🏃 Execution Guide
-Your project is built using a coordinated automated shell script (run.sh).
+```
 
-Make the Script Executable
-If you are running the project for the first time, make sure to grant script execution permissions:
+---
 
+# ▶️ Running the Application
+
+## Make the Startup Script Executable
+
+```bash
 chmod +x run.sh
-Launch the Stack
-Execute the runner script. This will automatically check port bindings, start ChromaDB, compile your Java classes, and boot up the Spring container:
+```
 
+## Start the Entire Stack
+
+```bash
 ./run.sh
+```
 
-🔌 API Endpoints Reference
-1. Ingest Resumes
-Drop your .pdf resumes directly into the root ./resumes/ directory of this project, then trigger the structural mapping and vector ingestion pipeline:
+The script automatically:
 
-Endpoint: /resume/ingestion/all
+- Starts ChromaDB
+- Validates required ports
+- Builds the Spring Boot application
+- Launches the backend service
 
-Method: POST
+---
 
-cURL Example:
+# 📂 Resume Ingestion Workflow
 
+1. Place PDF resumes inside:
+
+```text
+./resumes/
+```
+
+2. Trigger ingestion:
+
+```bash
 curl -X POST http://localhost:8080/resume/ingestion/all
+```
 
-2. Semantic Profile Search (RAG Query)
-Query your candidate profile index naturally without relying on hardcoded keyword matching algorithms.
+The system will:
 
-Endpoint: /resume/search
+- Extract PDF text
+- Store structured profile data in MySQL
+- Chunk resume content
+- Generate embeddings
+- Store vectors in ChromaDB
 
-Method: GET
+---
 
-Parameters: query (String)
+# 🔎 Semantic Candidate Search
 
-cURL Example:
+Search candidates using natural language queries:
 
-curl -G "http://localhost:8080/resume/search" --data-urlencode "query=Find candidates with 3 years of experience in Java and Spring Boot"
+```bash
+curl -G "http://localhost:8080/resume/search" \
+--data-urlencode "query=Find backend engineers with 3 years of Java and Spring Boot experience"
+```
 
-🛑 Teardown
+---
 
-To shut down the web container gracefully, press Ctrl + C in the running application terminal tab.
+# 📡 API Reference
 
-Because ChromaDB runs as a detached background service via run.sh, clear its port binding manually whenever you want to close down your database environment completely:
+## 1. Ingest All Resumes
 
-Bash
+| Property | Value |
+|---|---|
+| Endpoint | `/resume/ingestion/all` |
+| Method | `POST` |
+
+### Example
+
+```bash
+curl -X POST http://localhost:8080/resume/ingestion/all
+```
+
+---
+
+## 2. Semantic Resume Search
+
+| Property | Value |
+|---|---|
+| Endpoint | `/resume/search` |
+| Method | `GET` |
+| Query Param | `query` |
+
+### Example
+
+```bash
+curl -G "http://localhost:8080/resume/search" \
+--data-urlencode "query=Find candidates experienced in microservices and Spring Boot"
+```
+
+---
+
+# 🧠 How RAG Works in This Project
+
+The application uses a Retrieval-Augmented Generation workflow:
+
+1. Resume text is converted into embeddings
+2. Embeddings are stored in ChromaDB
+3. User queries are also embedded
+4. Similar resume chunks are retrieved semantically
+5. Retrieved context is injected into the LLM prompt
+6. The LLM generates contextual candidate insights
+
+This enables:
+
+- Better semantic understanding
+- Context-aware profile matching
+- Reduced hallucinations
+- Natural language candidate discovery
+
+---
+
+# 📁 Project Structure
+
+```text
+src/
+├── controller/
+├── service/
+├── repository/
+├── entity/
+├── config/
+├── advisor/
+└── resources/
+
+resumes/
+run.sh
+pom.xml
+README.md
+```
+
+---
+
+# 🛑 Shutdown & Cleanup
+
+Stop the Spring Boot application:
+
+```bash
+CTRL + C
+```
+
+Terminate ChromaDB manually if needed:
+
+```bash
 lsof -ti:8000 | xargs kill -9
+```
+
+---
+
+# 🔮 Future Enhancements
+
+- Multi-format resume support (DOCX, TXT)
+- Hybrid search (keyword + vector)
+- Candidate ranking score
+- Resume summarization
+- REST authentication & authorization
+- Docker & Kubernetes deployment
+- Frontend dashboard
+- Multi-tenant recruiter support
+
+---
+
+# 🤝 Contributing
+
+Contributions, improvements, and feature suggestions are welcome.
+
+1. Fork the repository
+2. Create a feature branch
+3. Commit your changes
+4. Open a pull request
+
+---
+
+# 📜 License
+
+This project is licensed under the MIT License.
+
+---
+
+# 👨‍💻 Author
+
+Built for experimenting with:
+- Local LLM applications
+- AI-powered recruitment systems
+- Spring AI integrations
+- Retrieval-Augmented Generation (RAG)
+- Vector databases and semantic search
