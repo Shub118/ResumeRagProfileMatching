@@ -35,3 +35,22 @@ out/
 
 ### VS Code ###
 .vscode/
+
+# macOS system files
+.DS_Store
+**/.DS_Store
+
+# Local Vector Database data
+chroma_data/
+
+# Build and IDE files
+.gradle/
+build/
+.idea/
+*.iml
+
+# Local data / sample inputs
+resumes/
+
+# Local environment / credentials — never commit
+.env

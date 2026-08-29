@@ -1,19 +1,10 @@
 #!/bin/bash
 export PATH="$PATH:/Users/shubhampandey/Library/Python/3.9/bin"
 
-# --- 1. Environment Variables ---
-export DB_HOST=localhost
-export DB_PORT=3306
-export DB_NAME=resumerag
-export DB_USER=shubh118
-export DB_PASS=shubham123
-export OLLAMA_HOST=localhost
-export OLLAMA_PORT=11434
-export CHAT_MODEL=gemma4
-export EMBED_MODEL=nomic-embed-text
-export CHROMA_HOST=http://localhost
-export CHROMA_PORT=8000
-export RESUME_DIR="./resumes"
+# --- 1. Environment Variables (loaded from gitignored local .env) ---
+set -a
+source ./.env
+set +a
 
 echo "🍎 Starting macOS Local Environment Setup..."
 
