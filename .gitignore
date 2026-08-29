@@ -51,3 +51,6 @@ build/
 
 # Local data / sample inputs
 resumes/
+
+# Local environment / credentials — never commit
+.env
