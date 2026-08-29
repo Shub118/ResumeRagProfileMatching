@@ -85,7 +85,7 @@ The application follows a modern end-to-end RAG pipeline:
 | Vector Database | ChromaDB |
 | Relational Database | MySQL |
 | PDF Parsing | Apache PDFBox |
-| Build Tool | Maven |
+| Build Tool | Gradle |
 | Language | Java |
 
 ---
@@ -95,7 +95,7 @@ The application follows a modern end-to-end RAG pipeline:
 Before running the application, ensure the following are installed:
 
 - Java 17+
-- Maven 3.9+
+- Gradle 8.x (or use the included Gradle wrapper)
 - MySQL 8+
 - Python 3.9+
 - Ollama
@@ -258,8 +258,7 @@ The system will:
 Search candidates using natural language queries:
 
 ```bash
-curl -G "http://localhost:8080/resume/search" \
---data-urlencode "query=Find backend engineers with 3 years of Java and Spring Boot experience"
+curl "http://localhost:8080/resume/retrieve/Find%20backend%20engineers%20with%203%20years%20of%20Java%20and%20Spring%20Boot%20experience"
 ```
 
 ---
@@ -285,15 +284,14 @@ curl -X POST http://localhost:8080/resume/ingestion/all
 
 | Property | Value |
 |---|---|
-| Endpoint | `/resume/search` |
+| Endpoint | `/resume/retrieve/{query}` |
 | Method | `GET` |
-| Query Param | `query` |
+| Path Param | `query` |
 
 ### Example
 
 ```bash
-curl -G "http://localhost:8080/resume/search" \
---data-urlencode "query=Find candidates experienced in microservices and Spring Boot"
+curl "http://localhost:8080/resume/retrieve/Find%20candidates%20experienced%20in%20microservices%20and%20Spring%20Boot"
 ```
 
 ---
@@ -332,7 +330,7 @@ src/
 
 resumes/
 run.sh
-pom.xml
+build.gradle.kts
 README.md
 ```
 

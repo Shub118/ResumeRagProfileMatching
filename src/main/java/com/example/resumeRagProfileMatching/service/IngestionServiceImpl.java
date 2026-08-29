@@ -1,24 +1,31 @@
 package com.example.resumeRagProfileMatching.service;
 
 import com.example.resumeRagProfileMatching.Entity.ResumeDocument;
+import com.example.resumeRagProfileMatching.repository.ResumeDocumentRepository;
 import org.springframework.ai.vectorstore.VectorStore;
 import org.springframework.ai.document.Document;
 import org.springframework.ai.transformer.splitter.TokenTextSplitter;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.stream.Collectors;
 
 @Service
-public class IngestionServiceImpl implements IngestionService{
+public class IngestionServiceImpl implements IngestionService {
 
     private final VectorStore vectorStore;
-    @Autowired
-    private ResumeLoaderService resumeLoaderService;
+    private final ResumeLoaderService resumeLoaderService;
+    private final ResumeDocumentRepository resumeDocumentRepository;
 
-    public IngestionServiceImpl(VectorStore vectorStore) {
+    public IngestionServiceImpl(VectorStore vectorStore,
+                                ResumeLoaderService resumeLoaderService,
+                                ResumeDocumentRepository resumeDocumentRepository) {
         this.vectorStore = vectorStore;
+        this.resumeLoaderService = resumeLoaderService;
+        this.resumeDocumentRepository = resumeDocumentRepository;
     }
 
     @Override
@@ -40,19 +47,32 @@ public class IngestionServiceImpl implements IngestionService{
     @Override
     public String ingestAll() {
         List<ResumeDocument> resumes = resumeLoaderService.loadAllResume();
-        // 2. Chunk them and flatten into a single List<Document>
-        List<Document> allChunks = resumes.stream()
+
+        Set<String> previouslyIngested = resumeDocumentRepository.findAll().stream()
+                .map(ResumeDocument::getFileName)
+                .collect(Collectors.toSet());
+
+        List<ResumeDocument> newResumes = resumes.stream()
+                .filter(resume -> !previouslyIngested.contains(resume.getFileName()))
+                .toList();
+
+        if (newResumes.isEmpty()) {
+            return "No new resumes found to ingest.";
+        }
+
+        List<ResumeDocument> persisted = newResumes.stream()
+                .map(resume -> {
+                    resume.setId(UUID.randomUUID().toString());
+                    return resumeDocumentRepository.save(resume);
+                })
+                .toList();
+
+        List<Document> allChunks = persisted.stream()
                 .flatMap(resume -> chunkResume(resume).stream())
                 .toList();
 
-        // 3. Save to Vector Store
-        if (!allChunks.isEmpty()) {
-            vectorStore.accept(allChunks);
-            return "Successfully Ingested " + allChunks.size() + " chunks.";
-        }
-
-        return "No documents found to ingest.";
+        vectorStore.accept(allChunks);
+        return "Successfully ingested " + persisted.size() + " new resumes (" + allChunks.size() + " chunks).";
     }
-
 
 }

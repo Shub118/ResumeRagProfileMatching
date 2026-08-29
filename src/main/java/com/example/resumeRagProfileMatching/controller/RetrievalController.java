@@ -8,7 +8,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/resume/retrieve/")
+@RequestMapping("/resume/retrieve")
 public class RetrievalController {
 
     private final RetrievalService retrievalService;
@@ -18,9 +18,9 @@ public class RetrievalController {
         this.retrievalService = retrievalService;
     }
 
-    @GetMapping("resume/{query}")
-    public void getRelevantData(@PathVariable String query) {
-        retrievalService.getRelevantData(query);
+    @GetMapping("/{query}")
+    public String queryResumes(@PathVariable String query) {
+        return retrievalService.queryResumes(query);
     }
 
 }

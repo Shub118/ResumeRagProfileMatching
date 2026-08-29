@@ -13,25 +13,32 @@ public class RetrievalServiceImpl implements RetrievalService{
     private final VectorStore vectorStore;
 
     public RetrievalServiceImpl(ChatClient.Builder builder, VectorStore vectorStore) {
-        // We initialize the ChatClient with a default System Prompt
+        // Initialize the ChatClient with a system prompt for HR assistant role
         this.chatClient = builder
-                .defaultSystem("You are an HR Assistant. Answer the question using ONLY the provided resume context.")
+                .defaultSystem("You are an HR Assistant. Analyze and answer questions using ALL the provided resume profiles. " +
+                        "Provide comprehensive analysis based on all relevant profiles found.")
                 .build();
         this.vectorStore = vectorStore;
     }
+
     @Override
-    public void getRelevantData() {
-
-    }
-
     public String queryResumes(String userQuery) {
+        // Create SearchRequest WITHOUT topK limit to fetch ALL matching profiles
+        // Default behavior is to return all results above similarity threshold
+        SearchRequest searchRequest = SearchRequest.builder()
+                .query(userQuery)
+                .topK(Integer.MAX_VALUE) // Fetch ALL matching profiles without limit
+                .build();
+
+        // Use QuestionAnswerAdvisor with builder pattern
+        // This will retrieve ALL matching profiles from the vector store
+        QuestionAnswerAdvisor advisor = QuestionAnswerAdvisor.builder(vectorStore)
+                .searchRequest(searchRequest)
+                .build();
+
         return chatClient.prompt()
                 .user(userQuery)
-                .advisors(QuestionAnswerAdvisor.builder(vectorStore)
-                        .searchRequest(SearchRequest.builder()
-                                .topK(4) // Target the top 4 matching resume fragments
-                                .build())
-                        .build())
+                .advisors(advisor)
                 .call()
                 .content();
     }
